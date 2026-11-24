@@ -1,0 +1,5 @@
+/* Reuse existing form-grid, fieldset, form-shell, and button styles. */
+.feedback-form { padding: 6px 24px 22px; }
+.feedback-count { margin: 8px 0 0; text-align: right; color: #58697d; font-size: 11px; }
+#feedback-form-section { scroll-margin-top: 16px; }
+@media (max-width: 610px) { .feedback-form { padding: 4px 15px 18px; } }

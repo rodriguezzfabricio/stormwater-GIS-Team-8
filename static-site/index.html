@@ -37,6 +37,8 @@
   @keyframes stormwater-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { #stormwater-auth-gate .auth-spinner { animation: none; } }
 </style>
+  <link rel="stylesheet" href="feedback.css">
+  <script src="feedback.js" defer></script>
 </head>
 <body>
   <!-- ArcGIS authentication gate: only shown while the dashboard is locked. -->
@@ -63,6 +65,7 @@
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="i-picture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 16-5-5-9 10"/></symbol>
+  <symbol id="i-feedback" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/><path d="M9 10h7M9 14h5"/></symbol>
   </svg>
   <a class="skip-link" href="#main-content">Skip to content</a>
 
@@ -79,6 +82,7 @@
           <a class="nav-item" href="#overview"><svg class="icon"><use href="#i-grid"></use></svg><span>Overview</span></a>
           <a class="nav-item nav-active" href="#campus-map" aria-current="location"><svg class="icon"><use href="#i-map"></use></svg><span>Campus map</span></a>
           <a class="nav-item" href="#inspection-draft"><svg class="icon"><use href="#i-clipboard"></use></svg><span>Inspections</span></a>
+          <a class="nav-item" href="#feedback-form-section"><svg class="icon" aria-hidden="true"><use href="#i-feedback"></use></svg><span>Feedback</span></a>
         </nav>
 </div>
     </aside>
@@ -219,6 +223,24 @@
             <p id="history-status" class="history-status" role="status" aria-live="polite">Select a BMP to see your past inspections.</p>
             <ol id="history-list" class="history-list"></ol>
           </section>
+        </section>
+
+        <section id="feedback-form-section" class="section-block form-section" aria-labelledby="feedback-title">
+          <div class="section-heading"><div><h2 id="feedback-title">Feedback form</h2><p>Share suggestions or report issues to help improve the UMBC Stormwater GIS application.</p></div></div>
+          <div class="form-shell">
+            <div class="form-intro"><div class="form-intro-icon"><svg class="icon" aria-hidden="true"><use href="#i-feedback"></use></svg></div><div><strong>New application feedback</strong><p>Tell the development team about your experience using the application.</p></div></div>
+            <form id="stormwater-feedback-form" class="feedback-form" autocomplete="off">
+              <fieldset><legend>Feedback details <span>Category and message are required</span></legend>
+                <div class="form-grid">
+                  <label>Submitted by<input id="feedback-author" type="text" readonly value="Current signed-in user"></label>
+                  <label>Feedback category<select name="category" required><option value="">Select feedback category</option><option>Suggestion</option><option>Bug report</option><option>Usability issue</option><option>Feature request</option><option>Other</option></select></label>
+                  <label class="full-span">Feedback message<textarea name="message" rows="5" maxlength="4000" required placeholder="Describe your feedback, issue, or suggested improvement..."></textarea></label>
+                </div>
+                <p id="feedback-count" class="feedback-count">0 / 4000 characters</p>
+              </fieldset>
+              <div class="form-actions"><p id="feedback-status" class="save-status" role="status" aria-live="polite">Local preview only. Feedback is not saved or sent.</p><button class="btn btn-muted" type="reset">Clear feedback</button><button class="btn btn-primary" type="submit">Submit feedback</button></div>
+            </form>
+          </div>
         </section>
       </div>
     </main>
