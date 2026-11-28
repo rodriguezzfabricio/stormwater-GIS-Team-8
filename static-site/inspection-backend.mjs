@@ -205,3 +205,78 @@ export function checkFeature(graphic) {
     ? { ok: true, message: `BMP object ${ref.objectId} can be inspected.`, key: `${ref.sourceItem}|${ref.layerId}|${ref.objectId}` }
     : { ok: false, message: ref.message, key: "" };
 }
+/**
+ * Save application feedback to Supabase.
+ * Uses the existing authenticated Supabase client.
+ */
+export async function submitFeedback(category, message) {
+  if (!client) {
+    return {
+      ok: false,
+      message: "Supabase is not configured."
+    };
+  }
+
+  // Verify that the user is signed in.
+  const user = await getUser();
+
+  if (!user) {
+    return {
+      ok: false,
+      message: "Please sign in with your UMBC account."
+    };
+  }
+
+  // Validate the submitted feedback.
+  const cleanCategory = String(category ?? "").trim();
+  const cleanMessage = String(message ?? "").trim();
+
+  const allowedCategories = [
+    "Suggestion",
+    "Bug report",
+    "Usability issue",
+    "Feature request",
+    "Other"
+  ];
+
+  if (!allowedCategories.includes(cleanCategory)) {
+    return {
+      ok: false,
+      message: "Please select a feedback category."
+    };
+  }
+
+  if (!cleanMessage || [...cleanMessage].length > 4000) {
+    return {
+      ok: false,
+      message: "Feedback must contain between 1 and 4000 characters."
+    };
+  }
+
+  // Submit feedback through the secure database function.
+  try {
+    const { data, error } = await client.rpc("submit_feedback", {
+      p_category: cleanCategory,
+      p_message: cleanMessage
+    });
+
+    if (error || !data) {
+      return {
+        ok: false,
+        message: "Feedback could not be saved. Please try again."
+      };
+    }
+
+    return {
+      ok: true,
+      recordId: data,
+      message: "Feedback submitted successfully!"
+    };
+
+  } catch {
+    return {
+      ok: false,
+      message: "Connection failed. Please check your internet connection."
+    };
+  }
+}
