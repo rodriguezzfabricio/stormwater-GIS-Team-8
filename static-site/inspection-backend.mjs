@@ -280,3 +280,7 @@ export async function submitFeedback(category, message) {
     };
   }
 }
+
+// Shared authenticated client for the admin workspace. Database RLS enforces access.
+export function stormwaterAdminClient() { return client; }
+

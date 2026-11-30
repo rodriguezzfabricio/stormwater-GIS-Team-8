@@ -1,0 +1,13 @@
+// Attachment views are security-invoker views over private storage objects.
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
+export async function appendReportMedia(parent,fields,db){
+  const inspection=fields.find(([key])=>key==='Report ID'),feedback=fields.find(([key])=>key==='Feedback ID');const id=(inspection||feedback)?.[1];if(!id)return;
+  const bucket=inspection?'inspection-media':'feedback-media',view=inspection?'inspection_attachments':'feedback_attachments',key=inspection?'inspection_id':'feedback_id';
+  const section=el('section',null,'admin-report-media'),status=el('p','Loading attachments…');section.append(el('h3','Pictures and videos'),status);parent.append(section);
+  try{const {data,error}=await db.from(view).select('storage_path,file_name,mime_type,size_bytes,uploaded_at').eq(key,id).order('uploaded_at');if(!section.isConnected)return;if(error)throw error;
+    status.textContent=data.length?`${data.length} attachment(s)`:'No attachments submitted.';
+    for(const item of data){const card=el('div',null,'admin-report-media-item');const filename=item.file_name.replace(/^[0-9a-f-]{36}-/,'');const label=el('p',filename),button=el('button',item.mime_type?.startsWith('video/')?'Play video':'View picture','btn btn-muted'),preview=el('div');button.type='button';card.append(label,button,preview);section.append(card);
+      button.onclick=async()=>{button.disabled=true;preview.replaceChildren(el('p','Loading media…'));try{const {data:role,error:roleError}=await db.rpc('is_stormwater_admin');if(roleError||role!==true)throw Error('Access denied');const {data:signed,error:signError}=await db.storage.from(bucket).createSignedUrl(item.storage_path,300);if(!card.isConnected||section.closest('[inert]'))return;if(signError||!signed?.signedUrl)throw Error('Unable to sign file');const video=item.mime_type?.startsWith('video/');const media=el(video?'video':'img');media.src=signed.signedUrl;if(video){media.controls=true;media.playsInline=true;media.preload='metadata';}else{media.alt=filename;media.loading='lazy';}media.onerror=()=>{if(media.isConnected)preview.append(el('p','Preview unavailable in this browser. Open the file or reload the link.'));};const link=el('a','Open file in new tab');link.href=signed.signedUrl;link.target='_blank';link.rel='noopener noreferrer';preview.replaceChildren(media,link);button.textContent='Reload media link';}catch{if(card.isConnected)preview.replaceChildren(el('p','Unable to access media. Check your permissions and retry.'));}finally{button.disabled=false;}};
+    }
+  }catch{if(section.isConnected)status.textContent='Unable to retrieve attachments. Refresh the report and try again.';}
+}
