@@ -1,0 +1,16 @@
+/* Keep the map module's DOM contract intact; remove low-value rows from the visible BMP panel only. */
+#facility-selected .details-list > div:has(> #facility-sequence),
+#facility-selected .details-list > div:has(> #facility-tracking),
+#facility-selected .details-list > div:has(> #facility-location),
+#facility-selected .details-list > div:has(> #facility-latitude),
+#facility-selected .details-list > div:has(> #facility-longitude),
+#facility-selected .details-list > div:has(> #facility-source-row),
+#facility-selected .details-list > div:has(> #facility-csv-index),
+#facility-selected .details-list > div:has(> #facility-status),
+#facility-selected .details-list > div:has(> #facility-inspected),
+#facility-selected .details-list > div:has(> #facility-source),
+#facility-selected #facility-nearby-note,
+#facility-selected #facility-location-note,
+#facility-selected details:has(#facility-attributes) {
+  display: none !important;
+}

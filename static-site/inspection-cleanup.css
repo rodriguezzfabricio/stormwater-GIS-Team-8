@@ -1,0 +1,11 @@
+/* Presentation only: retain all inputs, values, names and IDs for auto-fill and saving. */
+#inspection-draft .inspection-form label:has([name="bmp_sequence"]),
+#inspection-draft .inspection-form label:has([name="swm_tracking_number"]),
+#inspection-draft .inspection-form label:has([name="address_kind"]),
+#inspection-draft .inspection-form label:has([name="location"]),
+#inspection-draft .inspection-form label:has([name="latitude"]),
+#inspection-draft .inspection-form label:has([name="longitude"]),
+#inspection-draft .inspection-form label:has([name="source_layer"]),
+#inspection-draft .inspection-form details:has(#inspection-source-fields) {
+  display: none !important;
+}

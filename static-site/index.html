@@ -39,6 +39,13 @@
 </style>
   <link rel="stylesheet" href="feedback.css">
   <script src="feedback.js" defer></script>
+  <link rel="stylesheet" href="inspection-media.css">
+  
+  <link rel="stylesheet" href="bmp-details-cleanup.css">
+  <link rel="stylesheet" href="inspection-cleanup.css">
+  <link rel="stylesheet" href="feedback-media.css">
+  
+<style>a[href="admin.html"][hidden],a[href="./admin.html"][hidden]{display:none!important}</style><script type="module" src="admin-nav-live.mjs"></script><script type="module" src="submission-media.mjs"></script>
 </head>
 <body>
   <!-- ArcGIS authentication gate: only shown while the dashboard is locked. -->
@@ -83,6 +90,7 @@
           <a class="nav-item nav-active" href="#campus-map" aria-current="location"><svg class="icon"><use href="#i-map"></use></svg><span>Campus map</span></a>
           <a class="nav-item" href="#inspection-draft"><svg class="icon"><use href="#i-clipboard"></use></svg><span>Inspections</span></a>
           <a class="nav-item" href="#feedback-form-section"><svg class="icon" aria-hidden="true"><use href="#i-feedback"></use></svg><span>Feedback</span></a>
+          <a class="nav-item" href="admin.html" hidden><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg><span>Admin panel</span></a>
         </nav>
 </div>
     </aside>
@@ -213,8 +221,13 @@
                 </details>
               </fieldset>
               <fieldset><legend>Inspection details <span>Type and result are required</span></legend>
-                <div class="form-grid"><label>Inspection type<select name="inspection_type"><option value="">Select inspection type</option><option>Routine</option><option>Follow-up</option><option>Post-storm</option><option>Other</option></select></label><label>Inspection result<select name="inspection_result"><option value="">Select result</option><option>Pass</option><option>Fail</option></select></label><label class="full-span">Observations<textarea name="observations" rows="4" maxlength="4000" placeholder="Describe the facility condition, findings, and recommended next steps..."></textarea></label></div>
+                <div class="form-grid"><label>Inspection type<select name="inspection_type"><option value="">Select inspection type</option><option>Routine</option><option>Follow-up</option><option>Post-storm</option><option>Other</option></select></label><label>Inspection result<select name="inspection_result"><option value="">Select result</option><option>Pass</option><option>Fail</option></select></label><label class="full-span">Observations and comments<textarea name="observations" rows="4" maxlength="4000" placeholder="Describe the facility condition, findings, and recommended next steps..."></textarea></label></div>
               </fieldset>
+              <fieldset id="inspection-media"><legend>Inspection media <span>Optional</span></legend>
+<p class="media-note">Optional photos and videos are saved privately with this submission. Up to 12 files; 20 MB/photo, 50 MB/video.</p>
+<div class="form-grid"><label>Photos<input id="inspection-photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif" multiple></label><label>Videos<input id="inspection-videos" type="file" accept="video/mp4,video/webm,video/quicktime,.mov" multiple></label></div>
+<p id="media-status" class="media-note" role="status" aria-live="polite">No attachments selected.</p><div id="media-previews" class="media-previews"></div><button id="clear-media" type="button" class="btn btn-muted">Remove all attachments</button></fieldset>
+
               <div class="form-actions"><p id="save-status" class="save-status" role="status" aria-live="polite"></p><button class="btn btn-muted" type="reset" id="clear-inspection">Clear inspection &amp; restore fields</button><button class="btn btn-primary" type="button" id="save-inspection">Save inspection</button></div>
             </form>
           </div>
@@ -238,11 +251,18 @@
                 </div>
                 <p id="feedback-count" class="feedback-count">0 / 4000 characters</p>
               </fieldset>
-              <div class="form-actions"><p id="feedback-status" class="save-status" role="status" aria-live="polite">Submit feedback about the application.</p><button class="btn btn-muted" type="reset">Clear feedback</button><button class="btn btn-primary" type="submit">Submit feedback</button></div>
+              <fieldset id="feedback-media"><legend>Feedback attachments <span>Optional</span></legend>
+<p class="media-note">Optional photos and videos are saved privately with this submission. Up to 12 files; 20 MB/photo, 50 MB/video.</p>
+<div class="form-grid"><label>Photos<input id="feedback-photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif" multiple></label><label>Videos<input id="feedback-videos" type="file" accept="video/mp4,video/webm,video/quicktime,.mov" multiple></label></div>
+<p id="feedback-media-status" class="media-note" role="status" aria-live="polite">No attachments selected.</p><div id="feedback-media-previews" class="media-previews"></div><button id="feedback-clear-media" type="button" class="btn btn-muted">Remove all attachments</button></fieldset>
+
+<div class="form-actions"><p id="feedback-status" class="save-status" role="status" aria-live="polite">Submit feedback about the application.</p><button class="btn btn-muted" type="reset">Clear feedback</button><button class="btn btn-primary" type="submit">Submit feedback</button></div>
             </form>
           </div>
         </section>
-      </div>
+      
+
+</div>
     </main>
   </div>
 </body>

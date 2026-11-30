@@ -1,3 +1,5 @@
+// Live submission media v1
+import {getMedia} from "./submission-media.mjs";
 import {extractFacility, isBmpFeature} from "./facility.mjs";
 import {createBmpHighlighter} from "./selection-highlight.mjs";
 import {lookupBmpAddress} from "./location-lookup.mjs";
@@ -214,6 +216,7 @@ function showFacility(facility, graphic) {
   const key = facilityKey(facility, graphic);
   const sameDrain = formFacilityKey && formFacilityKey === key;
   if (!sameDrain) {
+    getMedia("inspection").reset();
     // Inspection observations are specific to one drain, not portable to another.
     // A different BMP also ends an unconfirmed save's lock and starts a new draft.
     unconfirmed = false;
@@ -278,7 +281,7 @@ function applyLock() {
   }
   clearButton.disabled = locked;
   saveButton.disabled = saving;
-  drainSelect.disabled = saving || !catalogAvailable;
+  drainSelect.disabled = saving || getMedia("inspection").pending || !catalogAvailable;
   refreshEditStatus();
 }
 
@@ -298,36 +301,47 @@ function showSaveStatus(message, tone = "", signInLink = false) {
 }
 
 async function saveInspection() {
+  console.log("[Inspection] Save clicked");
   if (saving) return;
-  if (!backend) {
-    showSaveStatus("Sign-in could not load. Check your connection and reload.", "error");
-    return;
-  }
-  if (!draft) {
-    showSaveStatus(backend.checkFeature(null).message, "error");
-    return;
-  }
-  const current = draft;
-  const pending = current.save(form);  // Reads the form now; the drop-in sends at most one request.
+  if (!backend) { showSaveStatus("Sign-in could not load. Check your connection and reload.", "error"); return; }
+  if (!draft) { showSaveStatus(backend.checkFeature(null).message, "error"); return; }
+  const current = draft, media = getMedia("inspection");
+  // Read the report fields before disabling them, preserving the existing draft retry semantics.
+  const pending = current.save(form);
   saving = true;
-  selectionCounter += 1;  // Pending map clicks are dropped while saving.
+  selectionCounter += 1;
+  media.setBusy(true);
   applyLock();
-  showSaveStatus("Saving…");
-  const result = await pending;
-  saving = false;
-  if (result.ok) {
-    // Confirmed (new, already saved, or an earlier attempt that did arrive): next inspection, same BMP.
+  showSaveStatus("Saving inspection…");
+  try {
+    const result = await pending;
+console.log("[Inspection] Save result:", result);
+    if (!result.ok) {
+      if (result.maybeSaved) unconfirmed = true;
+      showSaveStatus(result.message, "error", result.kind === "signed_out");
+      return;
+    }
+    // The report is durable. Keep the same draft until all files are uploaded or explicitly removed.
+    unconfirmed = true;
+    showSaveStatus("Inspection saved. Uploading selected attachments…");
+    console.log("[Inspection] Has attachments:", media.hasFiles);
+const uploaded = await media.upload(result.recordId);
+console.log("[Inspection] Upload result:", uploaded);
+    if (!uploaded.ok) {
+      showSaveStatus("Inspection saved, but some attachments failed. Press Save inspection again to retry remaining files without duplicating the report.", "error");
+      return;
+    }
     unconfirmed = false;
+    media.setBusy(false); media.reset();
     for (const name of ANSWER_FIELDS) form.elements.namedItem(name).value = "";
     startDraft();
-    applyLock();
-    showSaveStatus(result.message, "ok");
+    showSaveStatus(result.message + (uploaded.count ? ` ${uploaded.count} attachment(s) uploaded.` : ""), "ok");
     void loadHistory();
-    return;
+  } catch {
+    showSaveStatus(unconfirmed ? "Inspection saved or unconfirmed. Press Save inspection to safely retry this draft and remaining attachments." : "Unable to complete the inspection. Press Save inspection to retry.", "error");
+  } finally {
+    saving = false; media.setBusy(false); applyLock();
   }
-  if (result.maybeSaved) unconfirmed = true;  // Same draft: pressing Save again cannot duplicate.
-  applyLock();
-  showSaveStatus(result.message, "error", result.kind === "signed_out");
 }
 
 function fieldLabel(name) {
@@ -433,7 +447,7 @@ export function connectBmpSelection(mapElement, options = {}) {
         drainSelect.add(new Option(label, key));
       });
       catalogAvailable = drains.length > 0;
-      drainSelect.disabled = saving || !catalogAvailable;
+      drainSelect.disabled = saving || getMedia("inspection").pending || !catalogAvailable;
       if (lastClickedFeature) {
         drainSelect.value = findMatchingDrain(drains, lastClickedFeature)?.key || "";
       }
@@ -453,7 +467,7 @@ export function connectBmpSelection(mapElement, options = {}) {
   /** Selection from the dropdown centers and highlights the ORIGINAL map feature. */
   async function selectFromDropdown() {
     const key = drainSelect.value;
-    if (!key || saving) return;
+    if (!key || saving || getMedia("inspection").pending) return;
     const entry = catalogByKey.get(key);
     if (!entry) return;
     const request = ++selectionCounter;
@@ -481,7 +495,7 @@ export function connectBmpSelection(mapElement, options = {}) {
   void initializeDrainDropdown();
 
   async function handleClick(event) {
-    if (saving) return;  // The selection stays put until the save finishes.
+    if (saving || getMedia("inspection").pending) return;  // Keep the saved report selected during media retry.
     const request = ++selectionCounter;
     selectionMessage.textContent = "Reading the selected ArcGIS feature…";
     try {
