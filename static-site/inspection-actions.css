@@ -1,0 +1,374 @@
+/* Shared styles for outcome pills, inspection report actions, Work Control
+   alert drafts, BMP search, observation counters, and print/PDF sheets. */
+
+/* Outcome pills */
+.outcome-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #dce3eb;
+  font-size: 11px;
+  font-weight: 760;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.outcome-pass {
+  background: #e7f6ec;
+  color: #1d6b3a;
+  border-color: #b7e4c7;
+}
+
+.outcome-fail {
+  background: #fdecec;
+  color: #b42318;
+  border-color: #f5c2c0;
+}
+
+.outcome-neutral {
+  background: #f3f6fa;
+  color: #304965;
+  border-color: #dce3eb;
+}
+
+/* Inspection report action bar */
+.inspection-report-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.btn-alert-draft {
+  background: #fff5f5;
+  color: #b42318;
+  border-color: #f5c2c0;
+}
+
+.btn-alert-draft:hover {
+  background: #fdecec;
+  border-color: #e69b98;
+}
+
+/* Work Control manual alert modal */
+.wc-alert-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 32, 51, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+.wc-alert-dialog {
+  width: min(620px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  background: #ffffff;
+  color: #142033;
+  border: 1px solid #dce3eb;
+  border-top: 4px solid #d3a62e;
+  border-radius: 12px;
+  padding: 22px 24px 20px;
+  box-shadow: 0 22px 48px rgba(20, 32, 51, 0.28);
+}
+
+.wc-alert-header h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: #142033;
+  letter-spacing: -0.02em;
+}
+
+.wc-alert-recipient {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #58697d;
+}
+
+.wc-alert-disclaimer {
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  border: 1px solid #f2dfb0;
+  border-left: 3px solid #d3a62e;
+  background: #fff9e8;
+  color: #5a4412;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.wc-alert-textarea {
+  width: 100%;
+  min-height: 220px;
+  padding: 12px 13px;
+  border: 1px solid #dce3eb;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #142033;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.wc-alert-textarea:focus {
+  border-color: #d3a62e;
+}
+
+.wc-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.wc-alert-actions .wc-alert-close {
+  margin-left: auto;
+}
+
+.wc-alert-status {
+  min-height: 18px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d6b3a;
+}
+
+@media (max-width: 610px) {
+  .wc-alert-dialog {
+    padding: 18px 16px 16px;
+  }
+
+  .wc-alert-actions .wc-alert-close {
+    margin-left: 0;
+  }
+}
+
+/* BMP drain search control on index.html */
+.bmp-search-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.bmp-search-wrap label {
+  font-size: 11px;
+  font-weight: 710;
+  color: #304965;
+}
+
+#bmp-drain-search,
+.bmp-search-input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #dce3eb;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #142033;
+  font-size: 12px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#bmp-drain-search::placeholder,
+.bmp-search-input::placeholder {
+  color: #8a98a9;
+}
+
+#bmp-drain-search:focus,
+.bmp-search-input:focus {
+  border-color: #d3a62e;
+  box-shadow: 0 0 0 3px rgba(211, 166, 46, 0.16);
+  outline: none;
+}
+
+.bmp-search-count {
+  font-size: 11px;
+  color: #58697d;
+  line-height: 1.4;
+}
+
+/* Observations character counter */
+#observations-count {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #58697d;
+  font-variant-numeric: tabular-nums;
+}
+
+#observations-count.char-count-warn,
+.char-count-warn {
+  color: #9a6700;
+}
+
+#observations-count.char-count-limit,
+.char-count-limit {
+  color: #b42318;
+  font-weight: 760;
+}
+
+/* Print sheet visibility on screen */
+@media screen {
+  #stormwater-print-sheet {
+    display: none;
+  }
+}
+
+/* Print / Save as PDF layout */
+@media print {
+  @page {
+    margin: 0.6in;
+  }
+
+  body:has(#stormwater-print-sheet) > :not(#stormwater-print-sheet),
+  .stormwater-print-active > :not(#stormwater-print-sheet) {
+    display: none !important;
+  }
+
+  body.stormwater-print-active,
+  body:has(#stormwater-print-sheet) {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #stormwater-print-sheet {
+    display: block !important;
+    color: #111111;
+    background: #ffffff;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
+
+  #stormwater-print-sheet .print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 3px solid #d3a62e;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  #stormwater-print-sheet .print-brand {
+    margin: 0 0 3px;
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #304965;
+  }
+
+  #stormwater-print-sheet .print-title {
+    margin: 0 0 4px;
+    font-size: 17pt;
+    line-height: 1.2;
+    color: #142033;
+  }
+
+  #stormwater-print-sheet .print-subtitle {
+    margin: 0;
+    font-size: 11pt;
+    font-weight: 600;
+    color: #304965;
+  }
+
+  #stormwater-print-sheet .print-header-meta {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  #stormwater-print-sheet .print-meta-line {
+    margin: 5px 0 0;
+    font-size: 9pt;
+    color: #445468;
+  }
+
+  #stormwater-print-sheet .outcome-pill {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-size: 10pt;
+    padding: 3px 11px;
+  }
+
+  #stormwater-print-sheet .print-section {
+    margin-bottom: 16px;
+  }
+
+  #stormwater-print-sheet .print-section h2 {
+    margin: 0 0 8px;
+    padding-bottom: 4px;
+    font-size: 11pt;
+    font-weight: 700;
+    color: #142033;
+    border-bottom: 1px solid #dce3eb;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  #stormwater-print-sheet .print-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+    margin: 0;
+  }
+
+  #stormwater-print-sheet .print-meta-item {
+    padding: 6px 8px;
+    border: 1px solid #dce3eb;
+    border-radius: 4px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  #stormwater-print-sheet .print-meta-item dt {
+    font-size: 8.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #4b5d73;
+    margin: 0 0 2px;
+  }
+
+  #stormwater-print-sheet .print-meta-item dd {
+    margin: 0;
+    font-size: 10.5pt;
+    color: #111111;
+    overflow-wrap: anywhere;
+  }
+
+  #stormwater-print-sheet .print-observations-box {
+    padding: 10px 12px;
+    border: 1px solid #c6d0dc;
+    border-radius: 6px;
+    background: #ffffff;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-height: 48px;
+  }
+
+  #stormwater-print-sheet .print-footer {
+    margin-top: 18px;
+    padding-top: 8px;
+    border-top: 1px solid #dce3eb;
+    font-size: 8.5pt;
+    color: #58697d;
+  }
+}

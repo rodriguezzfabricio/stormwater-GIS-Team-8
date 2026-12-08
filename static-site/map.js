@@ -1,4 +1,4 @@
-import {connectBmpSelection, connectInspectionBackend} from "./facility-ui.mjs";
+import {connectBmpSelection, connectInspectionBackend, connectMediaProvider} from "./facility-ui.mjs";
 
 // ArcGIS Maps SDK (CDN) integration for the static site. No iframe.
 // The SDK owns OAuth and tokens; this app never reads or logs token values.
@@ -95,6 +95,12 @@ async function start() {
   if (!inspector) return;  // Redirecting to login.html, or the gate shows why sign-in could not load.
   connectAccountBar(inspector);
   connectInspectionBackend(backend);  // Save and history in the inspection form.
+  try {
+    const mediaMod = await import("./submission-media.mjs");
+    if (typeof mediaMod?.getMedia === "function") connectMediaProvider(mediaMod.getMedia);
+  } catch {
+    // Graceful fallback: inspection saving still works without attachments.
+  }
 
   const clientId = String(settings.arcgisClientId || "").trim();
   if (!clientId) {

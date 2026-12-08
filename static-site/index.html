@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#142033">
   <title>UMBC Stormwater | Campus GIS Workspace</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="inspection-actions.css">
   <link rel="stylesheet" href="readonly-fields.css">
   <!-- The frontend is still static HTML/CSS/JS. OAuth is managed by Esri, not by our server. -->
   <script src="arcgis-config.js"></script>
@@ -141,6 +142,10 @@
 
             <aside id="facility-guide" class="details-card" aria-labelledby="facility-details-title">
               <div class="details-top"><div><div class="details-overline">LIVE FEATURE SELECTION</div><h3 id="facility-details-title">BMP details</h3></div><span class="soon-label live-label">ARCGIS LINKED</span></div>
+              <div class="bmp-search-wrap">
+                <input type="search" id="bmp-drain-search" class="bmp-search-input" placeholder="Search 116 BMPs (e.g. Sand Filter, Parking Lot)..." aria-label="Filter stormwater BMPs" disabled autocomplete="off">
+                <span id="bmp-drain-search-count" class="bmp-search-count" aria-live="polite"></span>
+              </div>
               <label class="layer-picker" for="bmp-drain-select">All available BMP
                 <select id="bmp-drain-select" aria-label="Select a stormwater BMP by name" disabled><option value="">Loading available BMPs…</option></select>
               </label>
@@ -222,6 +227,7 @@
               </fieldset>
               <fieldset><legend>Inspection details <span>Type and result are required</span></legend>
                 <div class="form-grid"><label>Inspection type<select name="inspection_type"><option value="">Select inspection type</option><option>Routine</option><option>Follow-up</option><option>Post-storm</option><option>Other</option></select></label><label>Inspection result<select name="inspection_result"><option value="">Select result</option><option>Pass</option><option>Fail</option></select></label><label class="full-span">Observations and comments<textarea name="observations" rows="4" maxlength="4000" placeholder="Describe the facility condition, findings, and recommended next steps..."></textarea></label></div>
+                <p id="observations-count" class="feedback-count">0 / 4000 characters</p>
               </fieldset>
               <fieldset id="inspection-media"><legend>Inspection media <span>Optional</span></legend>
 <p class="media-note">Optional photos and videos are saved privately with this submission. Up to 12 files; 20 MB/photo, 50 MB/video.</p>
