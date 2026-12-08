@@ -1,9 +1,20 @@
-// Live submission media v1
-import {getMedia} from "./submission-media.mjs";
 import {extractFacility, isBmpFeature} from "./facility.mjs";
 import {createBmpHighlighter} from "./selection-highlight.mjs";
 import {lookupBmpAddress} from "./location-lookup.mjs";
 import {loadDrainCatalog, findMatchingDrain, drainOptions} from "./drain-catalog.mjs";
+import {createOutcomePill, createInspectionActionBar} from "./inspection-actions.mjs";
+
+const NOOP_MEDIA = {
+  pending: false,
+  hasFiles: false,
+  setBusy() {},
+  reset() {},
+  async upload() { return { ok: true, count: 0 }; }
+};
+let mediaProvider = () => NOOP_MEDIA;
+export function connectMediaProvider(fn) {
+  mediaProvider = typeof fn === "function" ? fn : () => NOOP_MEDIA;
+}
 
 const byId = id => document.getElementById(id);
 const selectionMessage = byId("selection-message");
@@ -14,6 +25,9 @@ const inspectionFields = byId("inspection-source-fields");
 const form = document.querySelector(".inspection-form");
 const startButton = byId("start-inspection");
 const drainSelect = byId("bmp-drain-select");
+const drainSearch = byId("bmp-drain-search");
+const drainSearchCount = byId("bmp-drain-search-count");
+const observationsCount = byId("observations-count");
 const selectedIndicator = byId("selected-bmp-indicator");
 const selectedName = byId("selected-bmp-name");
 let selectionCounter = 0;
@@ -164,14 +178,29 @@ function clearEditMarkers() {
   refreshEditStatus();
 }
 
+const OBSERVATIONS_LIMIT = 4000;
+const OBSERVATIONS_WARN = 3600;
+
+function updateObservationsCount() {
+  if (!observationsCount) return;
+  const field = form?.elements?.namedItem("observations");
+  const len = [...String(field?.value || "")].length;
+  observationsCount.textContent = `${len} / ${OBSERVATIONS_LIMIT} characters`;
+  observationsCount.classList?.toggle?.("char-count-warn", len >= OBSERVATIONS_WARN);
+  observationsCount.classList?.toggle?.("char-count-limit", len >= OBSERVATIONS_LIMIT);
+}
+
 // Delegated listener: fields corrected by an inspector are not overwritten when
 // a delayed reverse-geocoding response arrives.
 function handleDraftEdit(event) {
   const input = event.target;
+  if (input?.name === "observations") updateObservationsCount();
   if (input && !input.readOnly && input.name in INSPECTION_FIELD_MAP) markInspectionField(input.name);
 }
 form.addEventListener("input", handleDraftEdit);
 form.addEventListener("change", handleDraftEdit);
+form.elements.namedItem("observations")?.addEventListener?.("input", updateObservationsCount);
+updateObservationsCount();
 restoreButton.addEventListener("click", () => {
   if (!selectedFacility) return;
   populateInspection(selectedFacility, {preserveEdits: false});
@@ -210,13 +239,14 @@ function populateInspection(facility, {preserveEdits = true} = {}) {
   byId("inspection-selected-caption").textContent = `Linked to ${reference} — facility IDs and coordinates locked`;
   byId("inspection-selected-caption").classList.add("connected");
   refreshEditStatus();
+  updateObservationsCount();
 }
 function showFacility(facility, graphic) {
   const request = ++addressRequest;
   const key = facilityKey(facility, graphic);
   const sameDrain = formFacilityKey && formFacilityKey === key;
   if (!sameDrain) {
-    getMedia("inspection").reset();
+    mediaProvider("inspection").reset();
     // Inspection observations are specific to one drain, not portable to another.
     // A different BMP also ends an unconfirmed save's lock and starts a new draft.
     unconfirmed = false;
@@ -225,6 +255,7 @@ function showFacility(facility, graphic) {
       const input = form.elements.namedItem(name);
       if (input) input.value = "";
     }
+    updateObservationsCount();
     clearEditMarkers();
     showSaveStatus("");
   }
@@ -281,7 +312,9 @@ function applyLock() {
   }
   clearButton.disabled = locked;
   saveButton.disabled = saving;
-  drainSelect.disabled = saving || getMedia("inspection").pending || !catalogAvailable;
+  const catalogLocked = saving || mediaProvider("inspection").pending || !catalogAvailable;
+  drainSelect.disabled = catalogLocked;
+  if (drainSearch) drainSearch.disabled = catalogLocked;
   refreshEditStatus();
 }
 
@@ -305,7 +338,7 @@ async function saveInspection() {
   if (saving) return;
   if (!backend) { showSaveStatus("Sign-in could not load. Check your connection and reload.", "error"); return; }
   if (!draft) { showSaveStatus(backend.checkFeature(null).message, "error"); return; }
-  const current = draft, media = getMedia("inspection");
+  const current = draft, media = mediaProvider("inspection");
   // Read the report fields before disabling them, preserving the existing draft retry semantics.
   const pending = current.save(form);
   saving = true;
@@ -334,6 +367,7 @@ console.log("[Inspection] Upload result:", uploaded);
     unconfirmed = false;
     media.setBusy(false); media.reset();
     for (const name of ANSWER_FIELDS) form.elements.namedItem(name).value = "";
+    updateObservationsCount();
     startDraft();
     showSaveStatus(result.message + (uploaded.count ? ` ${uploaded.count} attachment(s) uploaded.` : ""), "ok");
     void loadHistory();
@@ -361,7 +395,9 @@ function historyItem(row) {
   const item = document.createElement("li");
   const details = document.createElement("details");
   const summary = document.createElement("summary");
-  summary.textContent = `${row.savedAtText} · ${row.inspectionType} · ${row.outcome === "pass" ? "Pass" : "Fail"}`;
+  const meta = document.createElement("span");
+  meta.textContent = `${row.savedAtText} · ${row.inspectionType} `;
+  summary.append(meta, createOutcomePill(row.outcome));
   const body = document.createElement("div");
   body.className = "history-detail";
   const list = document.createElement("dl");
@@ -377,6 +413,21 @@ function historyItem(row) {
     none.textContent = "No extra fields saved";
     body.append(none);
   }
+  const reportData = {
+    reportId: row.recordId || row.id || "",
+    bmpName: selectedFacility?.facilityName || selectedFacility?.assetTag || "Selected BMP",
+    assetTag: selectedFacility?.assetTag || "",
+    bmpType: selectedFacility?.bmpType || "",
+    location: row.form?.verified_campus_location || row.form?.nearby_address || selectedFacility?.location || "",
+    inspector: byId("account-email")?.textContent?.trim() || "UMBC Inspector",
+    inspectionType: row.inspectionType || "",
+    outcome: row.outcome,
+    submittedAt: row.savedAtText || "",
+    notes: row.notes || "",
+    extraFields: row.form ? FORM_SECTION_FIELDS.filter(n => n in row.form).map(n => [fieldLabel(n), row.form[n] || "Not entered"]) : [],
+    source: "Inspector History"
+  };
+  body.append(createInspectionActionBar(reportData));
   details.append(summary, body);
   item.append(details);
   return item;
@@ -426,13 +477,80 @@ export function connectBmpSelection(mapElement, options = {}) {
   const configuredLayerIds = Array.isArray(options.bmpLayerIds) ? options.bmpLayerIds : [];
   const highlighter = createBmpHighlighter(mapElement);
   let catalog = [];
+  let allOptions = [];
+  let visibleOptionKeys = new Set();
+  let selectedDrainKey = "";
   let disposed = false;
   let lastClickedFeature = null;
   const catalogByKey = new Map();
 
   drainSelect.disabled = true;
   drainSelect.replaceChildren(new Option("Loading available BMPs…", ""));
+  if (drainSearch) {
+    drainSearch.value = "";
+    drainSearch.disabled = true;
+  }
+  if (drainSearchCount) drainSearchCount.textContent = "";
   selectionMessage.textContent = "Loading BMP names from the live ArcGIS map…";
+
+  function buildSearchText(entry, label) {
+    const facility = entry?.graphic ? extractFacility(entry.graphic) : null;
+    return [
+      label,
+      entry?.name,
+      entry?.tracking,
+      entry?.sequence,
+      entry?.assetTag,
+      entry?.bmpType,
+      entry?.location,
+      entry?.trackingNumber,
+      facility?.facilityName,
+      facility?.assetTag,
+      facility?.bmpType,
+      facility?.location,
+      facility?.trackingNumber,
+      facility?.projectName
+    ].filter(Boolean).join(" ").toLowerCase();
+  }
+
+  function renderDrainOptions(query = "") {
+    const trimmed = String(query || "").trim();
+    const tokens = trimmed ? trimmed.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    const filtered = tokens.length
+      ? allOptions.filter(opt => tokens.every(token => opt.searchText.includes(token)))
+      : allOptions;
+    const currentSelectedKey = selectedDrainKey || drainSelect.value;
+    const placeholderText = !allOptions.length
+      ? "No queryable BMPs"
+      : filtered.length
+        ? "Select a campus BMP…"
+        : "No matching BMPs";
+    drainSelect.replaceChildren(new Option(placeholderText, ""));
+    visibleOptionKeys = new Set();
+    for (const opt of filtered) {
+      visibleOptionKeys.add(opt.key);
+      drainSelect.add(new Option(opt.label, opt.key));
+    }
+    if (currentSelectedKey && visibleOptionKeys.has(currentSelectedKey)) {
+      drainSelect.value = currentSelectedKey;
+    } else {
+      drainSelect.value = "";
+    }
+    if (drainSearchCount) {
+      if (!allOptions.length) {
+        drainSearchCount.textContent = "";
+      } else if (tokens.length) {
+        drainSearchCount.textContent = `${filtered.length} of ${allOptions.length} BMPs`;
+      } else {
+        drainSearchCount.textContent = `${allOptions.length} ${allOptions.length === 1 ? "BMP" : "BMPs"}`;
+      }
+    }
+    return filtered;
+  }
+
+  function handleDrainSearch() {
+    renderDrainOptions(drainSearch?.value || "");
+  }
 
   /** Only read operational, authorized ArcGIS layers. Never substitute CSV samples. */
   async function initializeDrainDropdown() {
@@ -441,15 +559,25 @@ export function connectBmpSelection(mapElement, options = {}) {
       if (disposed) return;
       catalog = drains;
       catalogByKey.clear();
-      drainSelect.replaceChildren(new Option("Select a campus BMP…", ""));
-      drainOptions(drains).forEach(({key, label}) => {
-        catalogByKey.set(key, drains.find(item => item.key === key));
-        drainSelect.add(new Option(label, key));
+      const drainsByKey = new Map(drains.map(item => [item.key, item]));
+      allOptions = drainOptions(drains).map(({key, label}) => {
+        const entry = drainsByKey.get(key);
+        catalogByKey.set(key, entry);
+        return {key, label, searchText: buildSearchText(entry, label)};
       });
+      renderDrainOptions(drainSearch?.value || "");
       catalogAvailable = drains.length > 0;
-      drainSelect.disabled = saving || getMedia("inspection").pending || !catalogAvailable;
+      const catalogLocked = saving || mediaProvider("inspection").pending || !catalogAvailable;
+      drainSelect.disabled = catalogLocked;
+      if (drainSearch) drainSearch.disabled = catalogLocked;
       if (lastClickedFeature) {
-        drainSelect.value = findMatchingDrain(drains, lastClickedFeature)?.key || "";
+        const matching = findMatchingDrain(drains, lastClickedFeature);
+        selectedDrainKey = matching?.key || "";
+        if (matching && drainSearch?.value && !visibleOptionKeys.has(matching.key)) {
+          drainSearch.value = "";
+          renderDrainOptions("");
+        }
+        drainSelect.value = selectedDrainKey;
       }
       const noun = drains.length === 1 ? "BMP" : "BMPs";
       selectionMessage.textContent = selectedFacility ? selectionMessage.textContent : drains.length
@@ -457,9 +585,13 @@ export function connectBmpSelection(mapElement, options = {}) {
         : `No queryable BMP features found. ${errors.length ? "ArcGIS layer queries failed; check layer permissions." : "Check the WebMap's BMP layer and its fields."}`;
     } catch {
       if (disposed) return;
+      allOptions = [];
+      visibleOptionKeys = new Set();
       drainSelect.replaceChildren(new Option("BMP list unavailable", ""));
       catalogAvailable = false;
       drainSelect.disabled = true;
+      if (drainSearch) drainSearch.disabled = true;
+      if (drainSearchCount) drainSearchCount.textContent = "";
       selectionMessage.textContent = "Unable to load the BMP list from ArcGIS. Map-marker selection is still available.";
     }
   }
@@ -467,9 +599,10 @@ export function connectBmpSelection(mapElement, options = {}) {
   /** Selection from the dropdown centers and highlights the ORIGINAL map feature. */
   async function selectFromDropdown() {
     const key = drainSelect.value;
-    if (!key || saving || getMedia("inspection").pending) return;
+    if (!key || saving || mediaProvider("inspection").pending) return;
     const entry = catalogByKey.get(key);
     if (!entry) return;
+    selectedDrainKey = key;
     const request = ++selectionCounter;
     const feature = entry.graphic;
     try {
@@ -492,10 +625,11 @@ export function connectBmpSelection(mapElement, options = {}) {
   }
 
   drainSelect.addEventListener("change", selectFromDropdown);
+  if (drainSearch) drainSearch.addEventListener("input", handleDrainSearch);
   void initializeDrainDropdown();
 
   async function handleClick(event) {
-    if (saving || getMedia("inspection").pending) return;  // Keep the saved report selected during media retry.
+    if (saving || mediaProvider("inspection").pending) return;  // Keep the saved report selected during media retry.
     const request = ++selectionCounter;
     selectionMessage.textContent = "Reading the selected ArcGIS feature…";
     try {
@@ -551,7 +685,12 @@ export function connectBmpSelection(mapElement, options = {}) {
       showFacility(extractFacility(match, event.detail.mapPoint), match);
       // Keep the named-drain selector in sync when the user clicks a map marker.
       const matching = findMatchingDrain(catalog, match);
-      drainSelect.value = matching?.key || "";
+      selectedDrainKey = matching?.key || "";
+      if (matching && drainSearch?.value && !visibleOptionKeys.has(matching.key)) {
+        drainSearch.value = "";
+        renderDrainOptions("");
+      }
+      drainSelect.value = selectedDrainKey;
       // Native ArcGIS highlighting and a visible gold ring follow the selected
       // point as the map pans/zooms. Previous selections are removed.
       await highlighter.select(match, event.detail.mapPoint);
@@ -569,6 +708,7 @@ export function connectBmpSelection(mapElement, options = {}) {
     event.preventDefault();
     if (saving || unconfirmed) return;  // The button is disabled then too.
     for (const name of [...ANSWER_FIELDS, "verified_campus_location"]) form.elements.namedItem(name).value = "";
+    updateObservationsCount();
     if (selectedFacility) populateInspection(selectedFacility, {preserveEdits: false});
   });
   startButton.addEventListener("click", () => {
@@ -579,6 +719,7 @@ export function connectBmpSelection(mapElement, options = {}) {
   return () => {
     disposed = true;
     drainSelect.removeEventListener("change", selectFromDropdown);
+    if (drainSearch) drainSearch.removeEventListener("input", handleDrainSearch);
     mapElement.removeEventListener("arcgisViewClick", handleClick);
     selectionCounter += 1; // Invalidates any pending map queries after cleanup.
     addressRequest += 1;   // Ignore geocoding that finishes after the map unmounts.
